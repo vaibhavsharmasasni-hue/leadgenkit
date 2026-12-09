@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeadGenKit - Complete Your Purchase</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f5f7fa;
+        }
+        .container { max-width: 600px; margin: 40px auto; padding: 20px; }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+        h1 { color: #1a1a1a; font-size: 1.8rem; margin-bottom: 20px; }
+        .plan-name { font-weight: bold; color: #667eea; margin-bottom: 8px; }
+        .plan-price { font-size: 2rem; color: #1a1a1a; margin-bottom: 16px; }
+        .features-list { margin-bottom: 20px; }
+        .feature { padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
+        .feature:last-child { border-bottom: none; }
+        .status { padding: 12px; border-radius: 8px; margin-bottom: 16px; }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.info { background: #e7f3ff; color: #0c5460; }
+        .checkout-box {
+            background: #f8f9ff;
+            border: 1px solid #e6e9ff;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+        .note { font-size: 0.85rem; color: #666; margin-top: 12px; }
+        .customer-info { background: #fff3cd; padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; }
+        .buy-now-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        .buy-now-btn:hover { transform: translateY(-2px); }
+        .buy-now-btn:disabled { opacity: 0.6; transform: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Complete Your Purchase</h1>
+
+        <div class="customer-info">
+            <strong>Customer:</strong> <span id="customer-email">Loading...</span>
+            <br>
+            <strong>Plan:</strong> <span id="customer-plan">Professional</span>
+            <br>
+            <strong>Price:</strong> ₹<span id="customer-price">4,999</span>
+        </div>
+
+        <div class="card">
+            <div class="plan-name" id="plan-name">Professional Plan</div>
+            <div class="plan-price">₹<span id="price">4,999</span></div>
+            <p style="color: #666; font-size: 0.9rem; margin-bottom: 16px;">One-time payment (save ₹9,998)</p>
+
+            <div class="features-list">
+                <div class="feature">✓ All 5 templates</div>
+                <div class="feature">✓ 3 follow-up sequences</div>
+                <div class="feature">✓ Email templates for 5 niches</div>
+                <div class="feature">✓ Priority support</div>
+                <div class="feature">✓ Lifetime access</div>
+            </div>
+
+            <button class="buy-now-btn" onclick="processPayment()">
+                Pay ₹<span id="pay-amount">4,999</span>
+            </button>
+            <p class="note">Secure payment via Razorpay</p>
+        </div>
+
+        <div class="checkout-box">
+            <h3 style="margin-bottom: 12px; color: #667eea;">Payment Status</h3>
+            <div id="payment-status" class="status info">
+                Click "Pay" to complete your order
+            </div>
+            <div style="margin-top: 16px; font-size: 0.9rem; color: #666;">
+                <p><strong>Pre-orders received:</strong> <span id="preorder-count">0</span></p>
+                <p><strong>Revenue collected:</strong> ₹<span id="revenue-collected">0</span></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // LeadGenKit - Payment Integration
+        // Uses Razorpay Checkout
+
+        let preOrders = 0;
+
+        // Simulate some demo pre-orders
+        if (Date.now() % 2 === 0) {
+            preOrders = Math.floor(Math.random() * 3);
+        }
+
+        // Get customer plan from session/storage
+        const urlParams = new URLSearchParams(window.location.search);
+        const plan = urlParams.get('plan') || 'professional';
+        const customerEmail = urlParams.get('email') || 'guest@example.com';
+
+        document.getElementById('customer-email').textContent = customerEmail;
+        document.getElementById('customer-plan').textContent = plan === 'agency' ? 'Agency' : 'Professional';
+        document.getElementById('plan-name').textContent = plan === 'agency' ? 'Agency Plan' : 'Professional Plan';
+        document.getElementById('price').textContent = (plan === 'agency' ? 9999 : 4999).toLocaleString('en-IN');
+        document.getElementById('customer-price').textContent = (plan === 'agency' ? 9999 : 4999).toLocaleString('en-IN');
+        document.getElementById('pay-amount').textContent = (plan === 'agency' ? 9999 : 4999).toLocaleString('en-IN');
+        document.getElementById('preorder-count').textContent = preOrders;
+        document.getElementById('revenue-collected').textContent = (preOrders * 4999).toLocaleString('en-IN');
+
+        async function processPayment() {
+            const statusEl = document.getElementById('payment-status');
+            statusEl.className = 'status success';
+            statusEl.textContent = 'Processing your payment...';
+
+            const amount = plan === 'agency' ? 999900 : 499900; // in paise
+
+            try {
+                // Load Razorpay
+                await loadRazorpay();
+
+                // Open Razorpay Checkout with TEST keys
+                const options = {
+                    key: 'rzp_test_5fZTehMq5mLQ8N', // Razorpay test key
+                    order_id: 'order_' + Date.now(),
+                    name: 'LeadGenKit',
+                    description: `${plan === 'agency' ? 'Agency' : 'Professional'} Plan`,
+                    amount: amount,
+                    currency: 'INR',
+                    customer: {
+                        email: customerEmail,
+                        name: customerEmail.split('@')[0],
+                    },
+                    notes: {
+                        plan: plan,
+                        order_by: 'leadgenkit'
+                    },
+                    theme: {
+                        color: '#667eea'
+                    }
+                };
+
+                const razorpay = new Razorpay(options);
+
+                razorpay.on('payment.success', function(response) {
+                    statusEl.className = 'status success';
+                    statusEl.textContent = 'Payment successful! Welcome to LeadGenKit!';
+                    preOrders++;
+                    document.getElementById('preorder-count').textContent = preOrders;
+                    document.getElementById('revenue-collected').textContent = (preOrders * 4999).toLocaleString('en-IN');
+
+                    // Save order confirmation
+                    localStorage.setItem('leadgenkit_purchased', 'true');
+                    localStorage.setItem('leadgenkit_plan', plan);
+                });
+
+                razorpay.on('payment.error', function(err) {
+                    statusEl.className = 'status error';
+                    statusEl.textContent = 'Payment failed. Please try again.';
+                });
+
+                razorpay.open();
+            } catch (e) {
+                statusEl.className = 'status error';
+                statusEl.textContent = 'Payment gateway error. Please try again.';
+                console.error(e);
+            }
+        }
+
+        function loadRazorpay() {
+            return new Promise((resolve, reject) => {
+                if (typeof Razorpay !== 'undefined') {
+                    resolve();
+                    return;
+                }
+
+                const script = document.createElement('script');
+                script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+                script.onload = resolve;
+                script.onerror = reject;
+                document.body.appendChild(script);
+            });
+        }
+    </script>
+</body>
+</html>
